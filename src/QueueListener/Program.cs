@@ -1,48 +1,60 @@
-﻿//#define RUN_LOCAL 
-
-using System;
 using Amazon;
-using Amazon.Runtime;
 using Amazon.Runtime.CredentialManagement;
 using Amazon.SQS;
 
-namespace QueueListener
+namespace QueueListener;
+
+class Program
 {
-    class Program
+    private const string QueueName = "MyMessageQ";
+
+    public static async Task Main(string[] args)
     {
-        private const string QueueName = "MyMessageQ";
-
-        public static void Main()
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
         {
-#if RUN_LOCAL
-            var config = new AmazonSQSConfig();
-            config.ServiceURL = "http://127.0.0.1:4100";
-            var sqs = new AmazonSQSClient(config);
-#else
-            var chain = new CredentialProfileStoreChain();
-            // TODO: fill your credentials!
-            if (!chain.TryGetAWSCredentials("DevDaysEurope2019", out var awsCredentials))
-            {
-                Console.WriteLine("Can't find profile, configure profile and try again");
+            e.Cancel = true;
+            cts.Cancel();
+        };
 
+        IAmazonSQS sqs;
+
+        if (args.Contains("--local"))
+        {
+            var config = new AmazonSQSConfig { ServiceURL = "http://127.0.0.1:4100" };
+            sqs = new AmazonSQSClient(config);
+        }
+        else
+        {
+            var chain = new CredentialProfileStoreChain();
+            var profileName = Environment.GetEnvironmentVariable("AWS_PROFILE") ?? "default";
+
+            if (!chain.TryGetAWSCredentials(profileName, out var awsCredentials))
+            {
+                Console.WriteLine($"Can't find profile '{profileName}', configure profile and try again");
                 return;
             }
-            
-            var sqs = new AmazonSQSClient(awsCredentials, RegionEndpoint.EUCentral1);
-#endif
-            var wrapper = new QueueWrapper(sqs);
 
-            var queueUrl = wrapper.GetQueueUrl(QueueName).Result;
-            Console.WriteLine($"Listening for messages, queue url: {queueUrl}");
+            sqs = new AmazonSQSClient(awsCredentials, RegionEndpoint.EUCentral1);
+        }
 
-            do
+        var wrapper = new QueueWrapper(sqs);
+
+        var queueUrl = await wrapper.GetQueueUrl(QueueName);
+        Console.WriteLine($"Listening for messages, queue url: {queueUrl}");
+
+        try
+        {
+            while (!cts.Token.IsCancellationRequested)
             {
-                var message = wrapper.GetNextMessage(queueUrl).Result;
-
+                var message = await wrapper.GetNextMessage(queueUrl, cts.Token);
                 Console.WriteLine(message);
                 Console.WriteLine("-----------------");
-
-            } while (true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Console.WriteLine("Shutting down gracefully...");
         }
     }
 }

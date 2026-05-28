@@ -1,12 +1,11 @@
-FROM microsoft/dotnet:2.2-aspnetcore-runtime AS base
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
-EXPOSE 80
+EXPOSE 8080
 
-FROM microsoft/dotnet:2.2-sdk AS build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
-COPY *.sln ./
 COPY TasksService/TasksService.csproj TasksService/
-RUN dotnet restore
+RUN dotnet restore TasksService/TasksService.csproj
 COPY . .
 WORKDIR /src/TasksService
 RUN dotnet build -c Release -o /app

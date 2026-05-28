@@ -7,5 +7,8 @@ services:
       context: .
       dockerfile: TasksService/Dockerfile
     environment:
-      AWS_ACCESS_KEY_ID: <insert key>
-      AWS_SECRET_ACCESS_KEY: <insert key>
+      # Use IAM roles or AWS Secrets Manager in production.
+      # For local development, mount ~/.aws/credentials or use env_file.
+      AWS_REGION: eu-central-1
+    env_file:
+      - .env  # Store AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in .env (never commit this file)

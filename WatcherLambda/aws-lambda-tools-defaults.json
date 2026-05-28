@@ -15,7 +15,7 @@
     "function-timeout"     : 300,
     "function-handler"     : "WatcherLambda::WatcherLambda.Function::FunctionHandler",
     "function-name"        : "S3Watcher",
-    "function-role"        : "arn:aws:iam::846304898560:role/S3WatcherLambdaRole",
+    "function-role"        : "",
     "tracing-mode"         : "PassThrough",
-    "environment-variables" : "\"queueUrl\"=\"https://sqs.eu-central-1.amazonaws.com/846304898560/MyMessageQ\""
+    "environment-variables" : ""
 }

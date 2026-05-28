@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using Amazon;
-using Amazon.Runtime;
 using Amazon.S3;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
@@ -10,7 +9,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.PlatformAbstractions;
 using Swashbuckle.AspNetCore.Swagger;
 
@@ -30,8 +28,10 @@ namespace TasksService
         {
             services.AddMvc();
             
+            // Use default credential resolution chain (IAM roles, env vars, profiles)
+            // rather than explicitly forcing EnvironmentVariablesAWSCredentials.
+            // In production, prefer IAM roles attached to the ECS task/EC2 instance.
             var awsOptions = Configuration.GetAWSOptions();
-            awsOptions.Credentials = new EnvironmentVariablesAWSCredentials();
             awsOptions.Region = RegionEndpoint.EUCentral1;
             services.AddDefaultAWSOptions(awsOptions);
             services.AddAWSService<IAmazonS3>();
